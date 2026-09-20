@@ -114,18 +114,32 @@
   .dot.caixa { background: var(--caixa); }
   .dot.tarp { background: var(--tarp); }
 
-  .card-head.collapsible { cursor: pointer; }
-  .card-chevron { display: inline-block; transition: transform 0.2s; margin-left: auto; color: var(--ink-soft); font-size: 12px; }
-  .card-grip { color: var(--line); font-size: 15px; margin-right: 6px; letter-spacing: -1px; user-select: none; -webkit-user-select: none; }
-  #cardsContainer .card-head[data-cardtoggle] { touch-action: none; }
-  #cardsContainer .card.dragging {
-    opacity: 0.9;
-    box-shadow: 0 8px 20px rgba(28,37,48,0.22);
-    transform: scale(1.015);
-    position: relative;
-    z-index: 20;
+
+
+
+  .fr-tabs { display: flex; gap: 4px; background: #EDEBE1; border-radius: 10px; padding: 4px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+  .fr-tabs::-webkit-scrollbar { display: none; }
+  .fr-tab {
+    flex: 1;
+    min-width: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 8px 4px;
+    border-radius: 7px;
+    white-space: nowrap;
+    cursor: pointer;
   }
-  #cardsContainer .card.dragging .card-grip { color: var(--amber); }
+  .fr-tab.on { background: var(--ink); color: #fff; }
+  .fr-track { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .fr-track::-webkit-scrollbar { display: none; }
+  .fr-slide { scroll-snap-align: start; flex: 0 0 100%; min-width: 0; }
+  .fr-slide .card { margin-bottom: 0; }
   .card-body.hidden { display: none; }
 
   .method-row {
@@ -531,17 +545,21 @@
 
     <div class="section-eyebrow">Fontes de recurso</div>
 
-    <div id="cardsContainer">
+    <div class="fr-tabs" id="frTabs">
+      <div class="fr-tab on" data-i="0"><span class="dot caixa"></span>Financ.</div>
+      <div class="fr-tab" data-i="1"><span class="dot tarp"></span>Próprios</div>
+      <div class="fr-tab" data-i="2"><span class="dot" style="background:var(--amber-deep);"></span>Outras</div>
+      <div class="fr-tab" data-i="3">Total</div>
+    </div>
+
+    <div class="fr-track" id="frTrack">
 
     <!-- FINANCIAMENTO -->
-    <div class="card tone-caixa" data-cardid="financ">
-      <div class="card-head collapsible" data-cardtoggle="body-financ">
-        <span class="card-grip">⠿</span>
+    <div class="fr-slide"><div class="card tone-caixa">
+      <div class="card-head">
         <div class="card-title"><span class="dot caixa"></span>Financiamento Caixa</div>
-        <span class="card-chevron" id="chev-body-financ">▾</span>
       </div>
 
-      <div class="card-body" id="body-financ">
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Valor total contratado</div>
@@ -597,17 +615,13 @@
         <div class="field-label" style="margin-bottom:8px;">Liberações registradas</div>
         <div id="releaseList"></div>
       </div>
-      </div>
-    </div>
+    </div></div>
 
     <!-- RECURSOS PRÓPRIOS -->
-    <div class="card tone-tarp" data-cardid="proprio">
-      <div class="card-head collapsible" data-cardtoggle="body-proprio">
-        <span class="card-grip">⠿</span>
+    <div class="fr-slide"><div class="card tone-tarp">
+      <div class="card-head">
         <div class="card-title"><span class="dot tarp"></span>Recursos próprios</div>
-        <span class="card-chevron" id="chev-body-proprio">▾</span>
       </div>
-      <div class="card-body" id="body-proprio">
       <div class="kpi-row" style="margin-bottom:6px;">
         <div class="kpi">
           <div class="kpi-label">Total gasto</div>
@@ -638,17 +652,13 @@
         <div class="field-label" style="margin-bottom:8px;">Diferença por mês (fatura vs. etapa) — toque pra editar</div>
         <div id="monthDiffList"></div>
       </div>
-      </div>
-    </div>
+    </div></div>
 
     <!-- OUTRAS ORIGENS -->
-    <div class="card" style="border-left-color:var(--amber-deep);" data-cardid="outras">
-      <div class="card-head collapsible" data-cardtoggle="body-outras">
-        <span class="card-grip">⠿</span>
+    <div class="fr-slide"><div class="card" style="border-left-color:var(--amber-deep);">
+      <div class="card-head">
         <div class="card-title"><span class="dot" style="background:var(--amber-deep);"></span>Outras origens</div>
-        <span class="card-chevron" id="chev-body-outras">▾</span>
       </div>
-      <div class="card-body" id="body-outras">
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Valor usado do FGTS</div>
@@ -665,17 +675,13 @@
           </div>
         </div>
       </div>
-      </div>
-    </div>
+    </div></div>
 
     <!-- VALOR TOTAL DA OBRA COM TERRENO -->
-    <div class="card" style="border-left-color:var(--ink); background:#F3F1EA;" data-cardid="totalobra">
-      <div class="card-head collapsible" data-cardtoggle="body-totalobra">
-        <span class="card-grip">⠿</span>
+    <div class="fr-slide"><div class="card" style="border-left-color:var(--ink); background:#F3F1EA;">
+      <div class="card-head">
         <div class="card-title">Valor total da obra com terreno</div>
-        <span class="card-chevron" id="chev-body-totalobra">▾</span>
       </div>
-      <div class="card-body" id="body-totalobra">
       <div class="mini-row" style="border-bottom:1px dashed var(--line);">
         <div class="mini-left"><div class="mini-name" style="font-weight:400;">Financiamento contratado</div></div>
         <span id="totalObraFinanc" class="mini-amt num">R$ 0</span>
@@ -692,8 +698,7 @@
         <div class="mini-left"><div class="mini-name" style="font-size:14px;">Total</div></div>
         <span id="totalObraGeral" class="mini-amt num" style="font-size:19px;">R$ 0</span>
       </div>
-      </div>
-    </div>
+    </div></div>
 
     </div>
 
@@ -718,7 +723,6 @@
     totalContratado: 0,
     fgtsUsado: 0,
     terrenoPago: 0,
-    cardOrder: ["financ", "proprio", "outras", "totalobra"],
     releases: [],   // {id, label, amount, date}
     expenses: [],   // {id, supplier, category, amount, date, origin: 'financiamento'|'proprio', method?: 'Pix'|'Cartão de crédito'}
     faturaPayments: []  // {id, month: 'YYYY-MM', amount} — saldo do financiamento usado pra pagar a fatura do cartão naquele mês
@@ -758,114 +762,38 @@
     $('dateInput').value = todayISO();
     $('faturaMonthInput').value = nextPendingMonth();
     updateFaturaMonthPreview();
-    applyCardOrder();
-    setupCardReorder();
-    collapseResourceCardsOnOpen();
     setOrigin(selectedOrigin);
     setMethod(selectedMethod);
+    setupResourceTabs();
     render();
   }
 
-  // Every time the app is opened, the resource cards (Financiamento,
-  // Recursos próprios, Outras origens, Total da obra) start collapsed so
-  // the "Movimentações" section — lançar pagamento + extrato — is what
-  // the person sees first, without scrolling past everything else.
-  function collapseResourceCardsOnOpen() {
-    ["body-financ", "body-proprio", "body-outras", "body-totalobra"].forEach(id => {
-      const body = document.getElementById(id);
-      const chev = document.getElementById('chev-' + id);
-      if (body) body.classList.add('hidden');
-      if (chev) chev.style.transform = 'rotate(-90deg)';
-    });
-  }
+  // Fontes de recurso: tabs at the top and a swipeable, one-screen-at-a-time
+  // carousel underneath, kept in sync in both directions.
+  function setupResourceTabs() {
+    const tabs = document.querySelectorAll('#frTabs .fr-tab');
+    const track = $('frTrack');
+    if (!track) return;
 
-  // Repositions the four resource cards to match the saved order (moving
-  // existing DOM nodes keeps their listeners and open/closed state intact).
-  function applyCardOrder() {
-    const container = $('cardsContainer');
-    const order = Array.isArray(state.cardOrder) && state.cardOrder.length
-      ? state.cardOrder
-      : ["financ", "proprio", "outras", "totalobra"];
-    order.forEach(id => {
-      const el = container.querySelector(`[data-cardid="${id}"]`);
-      if (el) container.appendChild(el);
-    });
-  }
-
-  // Press-and-hold on a card header to reorder it among its siblings.
-  // A quick tap still toggles the card open/closed as before; only a
-  // sustained hold (with little movement) activates drag mode.
-  function setupCardReorder() {
-    const container = $('cardsContainer');
-    const HOLD_MS = 500;
-    const MOVE_CANCEL_PX = 12;
-    let pressTimer = null;
-    let dragging = false;
-    let draggedCard = null;
-    let startX = 0, startY = 0;
-
-    function clearPress() {
-      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    function setActive(i) {
+      tabs.forEach((t, ti) => t.classList.toggle('on', ti === i));
     }
-
-    function reorderDuringDrag(pointerY) {
-      const siblings = Array.from(container.children).filter(el => el !== draggedCard);
-      for (const sib of siblings) {
-        const rect = sib.getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        if (pointerY < mid) {
-          container.insertBefore(draggedCard, sib);
-          return;
-        }
-      }
-      container.appendChild(draggedCard);
-    }
-
-    container.querySelectorAll('.card-head[data-cardtoggle]').forEach(head => {
-      head.addEventListener('pointerdown', (ev) => {
-        if (ev.target.closest('input, select, button, textarea')) return;
-        const card = head.closest('.card');
-        startX = ev.clientX; startY = ev.clientY;
-        clearPress();
-        pressTimer = setTimeout(() => {
-          dragging = true;
-          draggedCard = card;
-          card.classList.add('dragging');
-          head.style.touchAction = 'none';
-          try { head.setPointerCapture(ev.pointerId); } catch (e) {}
-        }, HOLD_MS);
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const i = parseInt(tab.dataset.i, 10);
+        track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+        setActive(i);
       });
-
-      head.addEventListener('pointermove', (ev) => {
-        if (dragging) {
-          ev.preventDefault();
-          reorderDuringDrag(ev.clientY);
-          return;
-        }
-        if (pressTimer && (Math.abs(ev.clientX - startX) > MOVE_CANCEL_PX || Math.abs(ev.clientY - startY) > MOVE_CANCEL_PX)) {
-          clearPress();
-        }
-      });
-
-      function finishDrag(ev) {
-        clearPress();
-        if (dragging) {
-          dragging = false;
-          head.style.touchAction = '';
-          if (draggedCard) draggedCard.classList.remove('dragging');
-          try { head.releasePointerCapture(ev.pointerId); } catch (e) {}
-          state.cardOrder = Array.from(container.children).map(el => el.dataset.cardid);
-          save();
-          window.suppressNextCardClick = true;
-          draggedCard = null;
-        }
-      }
-      head.addEventListener('pointerup', finishDrag);
-      head.addEventListener('pointercancel', finishDrag);
+    });
+    let scrollTimer = null;
+    track.addEventListener('scroll', () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const idx = Math.round(track.scrollLeft / track.clientWidth);
+        setActive(idx);
+      }, 60);
     });
   }
-
-  window.suppressNextCardClick = false;
 
   let currentUid = null;
   let cloudSaveTimer = null;
@@ -1746,17 +1674,6 @@ document.getElementById('movHead').addEventListener('click', () => {
   movOpen = !movOpen;
   document.getElementById('movBody').style.display = movOpen ? 'block' : 'none';
   document.getElementById('movChevron').style.transform = movOpen ? 'rotate(0deg)' : 'rotate(-90deg)';
-});
-
-document.querySelectorAll('[data-cardtoggle]').forEach(head => {
-  head.addEventListener('click', () => {
-    if (window.suppressNextCardClick) { window.suppressNextCardClick = false; return; }
-    const id = head.dataset.cardtoggle;
-    const body = document.getElementById(id);
-    const chev = document.getElementById('chev-' + id);
-    const nowHidden = body.classList.toggle('hidden');
-    chev.style.transform = nowHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
-  });
 });
 
 if ('serviceWorker' in navigator) {
