@@ -221,6 +221,19 @@
   .mini-del { background: none; border: none; color: var(--ink-soft); font-size: 15px; padding: 0 0 0 8px; cursor: pointer; }
   .mini-del:hover { color: var(--brick); }
 
+  .mini-row.month-paid { opacity: 0.5; }
+  @keyframes nextDuePulse {
+    0%, 100% { background: rgba(174,69,48,0.06); }
+    50% { background: rgba(174,69,48,0.20); }
+  }
+  .mini-row.next-due {
+    animation: nextDuePulse 1.6s ease-in-out infinite;
+    border-radius: 6px;
+    margin: 0 -8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--bg);
+  }
+
   .link-btn {
     font-family: 'Inter', sans-serif;
     font-size: 12.5px;
@@ -1250,6 +1263,14 @@
     state.faturaPayments.forEach(f => { paidByMonth[f.month] = (paidByMonth[f.month] || 0) + f.amount; });
     const allMonths = Array.from(new Set([...Object.keys(dueByMonth), ...Object.keys(paidByMonth)])).sort();
 
+    // The earliest month that still isn't fully covered — highlighted so
+    // it's obvious which payment to register next.
+    let nextDueMonth = null;
+    for (const m of allMonths) {
+      const d = Math.round(((dueByMonth[m] || 0) - (paidByMonth[m] || 0)) * 100) / 100;
+      if (d > 0.01) { nextDueMonth = m; break; }
+    }
+
     const diffWrap = $('monthDiffWrap');
     const diffList = $('monthDiffList');
     if (allMonths.length === 0) {
@@ -1265,9 +1286,15 @@
         const color = diff > 0 ? 'var(--brick)' : (diff < 0 ? 'var(--caixa)' : 'var(--tarp)');
         const note = diff > 0 ? 'recurso próprio' : (diff < 0 ? 'etapa a mais que a fatura' : 'coberto');
         const hasPayment = !!paidByMonth[m];
-        return `<div class="mini-row" data-diffmonth="${m}" style="cursor:pointer;">
+        const isPaidMonth = diff <= 0.01;
+        const isNextDue = m === nextDueMonth;
+        const rowClass = isNextDue ? 'mini-row next-due' : 'mini-row' + (isPaidMonth ? ' month-paid' : '');
+        const tag = isNextDue ? '<span style="color:var(--brick); font-weight:700;">● próxima a pagar</span>'
+          : (isPaidMonth ? '<span style="color:var(--tarp); font-weight:700;">✓ pago</span>' : '');
+        return `<div class="${rowClass}" data-diffmonth="${m}" style="cursor:pointer;">
           <div class="mini-left">
             <div class="mini-name" style="text-transform:capitalize;">${label}</div>
+            ${tag ? `<div style="font-size:11px; margin-top:1px;">${tag}</div>` : ''}
             <div class="mini-date">${fmt(diff < 0 ? -diff : diff)} <span style="color:${color}; font-weight:600;">(${note})</span></div>
           </div>
           <div style="display:flex; align-items:center;">
