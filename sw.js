@@ -1,4 +1,4 @@
-const CACHE_NAME = "controle-obra-v59";
+const CACHE_NAME = "controle-obra-v60";
 const ASSETS = [
   "./index.html"
 ];

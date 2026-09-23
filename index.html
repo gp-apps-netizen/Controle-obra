@@ -1263,12 +1263,13 @@
     state.faturaPayments.forEach(f => { paidByMonth[f.month] = (paidByMonth[f.month] || 0) + f.amount; });
     const allMonths = Array.from(new Set([...Object.keys(dueByMonth), ...Object.keys(paidByMonth)])).sort();
 
-    // The earliest month that still isn't fully covered — highlighted so
-    // it's obvious which payment to register next.
+    // The earliest month with no registration at all — highlighted so
+    // it's obvious which one to register next. A month you've already
+    // registered (even partially) counts as settled, same rule used
+    // everywhere else — leftover cents just sit as recurso próprio.
     let nextDueMonth = null;
     for (const m of allMonths) {
-      const d = Math.round(((dueByMonth[m] || 0) - (paidByMonth[m] || 0)) * 100) / 100;
-      if (d > 0.01) { nextDueMonth = m; break; }
+      if ((dueByMonth[m] || 0) > 0 && !paidByMonth[m]) { nextDueMonth = m; break; }
     }
 
     const diffWrap = $('monthDiffWrap');
@@ -1286,7 +1287,7 @@
         const color = diff > 0 ? 'var(--brick)' : (diff < 0 ? 'var(--caixa)' : 'var(--tarp)');
         const note = diff > 0 ? 'recurso próprio' : (diff < 0 ? 'etapa a mais que a fatura' : 'coberto');
         const hasPayment = !!paidByMonth[m];
-        const isPaidMonth = diff <= 0.01;
+        const isPaidMonth = hasPayment;
         const isNextDue = m === nextDueMonth;
         const rowClass = isNextDue ? 'mini-row next-due' : 'mini-row' + (isPaidMonth ? ' month-paid' : '');
         const tag = isNextDue ? '<span style="color:var(--brick); font-weight:700;">● próxima a pagar</span>'
