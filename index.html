@@ -495,6 +495,14 @@
           <div class="toggle-3" id="methodToggle">
             <button type="button" data-method="Pix">Pix</button>
             <button type="button" data-method="Cartão de crédito">Cartão de crédito</button>
+            <button type="button" data-method="Boleto">Boleto</button>
+          </div>
+        </div>
+        <div class="full sub-block" id="finMethodField">
+          <label class="field-label">Forma</label>
+          <div class="toggle-3" id="finMethodToggle">
+            <button type="button" data-fin="">Padrão</button>
+            <button type="button" data-fin="Boleto">Boleto</button>
           </div>
         </div>
         <div class="full sub-block" id="installmentsField">
@@ -743,6 +751,7 @@
 
   let selectedOrigin = "financiamento";
   let selectedMethod = "Pix";
+  let selectedFinMethod = null;
   let activeFilter = "Todas";
   let searchTerm = "";
   let releaseFormOpen = false;
@@ -777,6 +786,7 @@
     updateFaturaMonthPreview();
     setOrigin(selectedOrigin);
     setMethod(selectedMethod);
+    setFinMethod(selectedFinMethod);
     setupResourceTabs();
     render();
   }
@@ -918,6 +928,7 @@
       btn.style.color = active ? '#fff' : 'var(--ink)';
     });
     $('ownMethodField').classList.toggle('show', origin === 'proprio');
+    $('finMethodField').classList.toggle('show', origin === 'financiamento');
     checkSaldoWarning();
   }
   document.querySelectorAll('#originToggle button').forEach(btn => {
@@ -938,6 +949,19 @@
   }
   document.querySelectorAll('#methodToggle button').forEach(btn => {
     btn.addEventListener('click', () => setMethod(btn.dataset.method));
+  });
+
+  function setFinMethod(m) {
+    selectedFinMethod = m || null;
+    document.querySelectorAll('#finMethodToggle button').forEach(btn => {
+      const active = (btn.dataset.fin || null) === selectedFinMethod;
+      btn.classList.toggle('active', active);
+      btn.style.background = active ? 'var(--caixa)' : '#fff';
+      btn.style.color = active ? '#fff' : 'var(--ink)';
+    });
+  }
+  document.querySelectorAll('#finMethodToggle button').forEach(btn => {
+    btn.addEventListener('click', () => setFinMethod(btn.dataset.fin));
   });
 
   function updateInstallmentPreview() {
@@ -971,6 +995,7 @@
     $('dateInput').value = e.date;
     setOrigin(e.origin);
     if (e.origin === 'proprio') setMethod(e.method || 'Pix');
+    else setFinMethod(e.method || null);
     $('installmentsInput').value = String(e.installments || 1);
     updateInstallmentPreview();
     $('addExpenseBtn').textContent = "Salvar alterações";
@@ -1013,7 +1038,7 @@
       if (ex) {
         ex.supplier = supplier; ex.category = category; ex.amount = amount; ex.date = date;
         ex.origin = selectedOrigin;
-        ex.method = selectedOrigin === 'proprio' ? selectedMethod : null;
+        ex.method = selectedOrigin === 'proprio' ? selectedMethod : selectedFinMethod;
         ex.installments = installments;
         if (ex.method === 'Cartão de crédito') {
           ex.dueDates = buildDatesArray(ex.dueDates, installments || 1);
@@ -1025,7 +1050,7 @@
       const newExpense = {
         id: Date.now(), supplier, category, amount, date,
         origin: selectedOrigin,
-        method: selectedOrigin === 'proprio' ? selectedMethod : null,
+        method: selectedOrigin === 'proprio' ? selectedMethod : selectedFinMethod,
         installments
       };
       if (newExpense.method === 'Cartão de crédito') {
@@ -1234,7 +1259,8 @@
     const pixExpenses = ownExpenses.filter(e => e.method === 'Pix');
     const cartaoExpenses = ownExpenses.filter(e => e.method === 'Cartão de crédito');
     const pix = pixExpenses.reduce((s, e) => s + e.amount, 0);
-    const totalProprio = pix + cartaoPendente;
+    const boleto = ownExpenses.filter(e => e.method === 'Boleto').reduce((s, e) => s + e.amount, 0);
+    const totalProprio = pix + boleto + cartaoPendente;
     $('totalProprio').textContent = fmt(totalProprio);
 
     const cartaoParcelado = cartaoExpenses.filter(e => e.installments > 1).length;
@@ -1242,6 +1268,10 @@
       <div class="method-row">
         <div class="method-name"><span class="method-dot" style="background:var(--pix);"></span>Pix</div>
         <span class="method-amt num">${fmt(pix)}</span>
+      </div>
+      <div class="method-row">
+        <div class="method-name"><span class="method-dot" style="background:var(--caixa);"></span>Boleto</div>
+        <span class="method-amt num">${fmt(boleto)}</span>
       </div>
       <div class="method-row">
         <div class="method-name"><span class="method-dot" style="background:var(--cartao);"></span>Cartão de crédito${cartaoParcelado ? ` <span style="color:var(--ink-soft); font-weight:400;">(${cartaoParcelado} parcelado${cartaoParcelado > 1 ? 's' : ''})</span>` : ''}</div>
@@ -1382,11 +1412,11 @@
     }
 
     // ---- filters ----
-    const filterOptions = ["Todas", "Financiamento Caixa", "Recurso próprio", "Pix", "Cartão de crédito"]
+    const filterOptions = ["Todas", "Financiamento Caixa", "Recurso próprio", "Pix", "Cartão de crédito", "Boleto"]
       .filter(f => f === 'Todas' ||
         (f === 'Financiamento Caixa' && state.expenses.some(e => e.origin === 'financiamento')) ||
         (f === 'Recurso próprio' && state.expenses.some(e => e.origin === 'proprio')) ||
-        state.expenses.some(e => e.origin === 'proprio' && e.method === f));
+        (f === 'Boleto' ? state.expenses.some(e => e.method === 'Boleto') : state.expenses.some(e => e.origin === 'proprio' && e.method === f)));
     $('filterRow').innerHTML = filterOptions.map(f =>
       `<button class="filter-chip ${f === activeFilter ? 'active' : ''}" data-filter="${f}">${f}</button>`
     ).join('');
@@ -1400,6 +1430,7 @@
         if (activeFilter === 'Todas') return true;
         if (activeFilter === 'Financiamento Caixa') return e.origin === 'financiamento';
         if (activeFilter === 'Recurso próprio') return e.origin === 'proprio';
+        if (activeFilter === 'Boleto') return e.method === 'Boleto';
         return e.origin === 'proprio' && e.method === activeFilter;
       })
       .filter(e => !searchTerm || e.supplier.toLowerCase().includes(searchTerm))
@@ -1415,7 +1446,7 @@
         const stripeColor = e.origin === 'financiamento' ? 'var(--caixa)' : 'var(--tarp)';
         const isParcelado = e.method === 'Cartão de crédito' && e.installments > 1;
         const schedule = isParcelado ? getInstallmentSchedule(e) : [];
-        const originLabel = e.origin === 'financiamento' ? 'Financiamento Caixa' :
+        const originLabel = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa · Boleto' : 'Financiamento Caixa') :
           (isParcelado ? `Cartão · ${e.installments}x de ${fmt(e.amount / e.installments)}` : e.method);
         const isOpen = expandedPurchases.has(e.id);
 
@@ -1649,7 +1680,7 @@ function downloadCSV() {
     dataRows.push([r.date || '', 'Liberação', r.label || '', '', 'Financiamento Caixa', '', String(r.amount).replace('.', ',')]);
   });
   (data.expenses || []).forEach(e => {
-    const origem = e.origin === 'financiamento' ? 'Financiamento Caixa' : e.method;
+    const origem = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa - Boleto' : 'Financiamento Caixa') : e.method;
     dataRows.push([
       e.date || '', 'Pagamento', e.supplier || '', e.category || '', origem || '',
       e.installments ? String(e.installments) + 'x' : '', String(e.amount).replace('.', ',')
