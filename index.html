@@ -1097,7 +1097,7 @@
         ex.origin = selectedOrigin;
         ex.method = selectedOrigin === 'proprio' ? selectedMethod : selectedFinMethod;
         ex.installments = installments;
-        if (isBoletoSel()) { ex.boletoCount = boletoCount; ex.boletoDue = boletoDue; } else { delete ex.boletoCount; delete ex.boletoDue; }
+        if (isBoletoSel()) { ex.boletoCount = boletoCount; ex.boletoDue = boletoDue; } else { delete ex.boletoCount; delete ex.boletoDue; delete ex.boletoPaid; }
         if (ex.method === 'Cartão de crédito') {
           ex.dueDates = buildDatesArray(ex.dueDates, installments || 1);
         } else {
@@ -1533,15 +1533,25 @@
             }).join('')}
           </div>`;
 
+        const paidArr = isBoleto && Array.isArray(e.boletoPaid) ? e.boletoPaid : [];
+        const paidCount = isBoleto ? bol.filter(p => paidArr[p.index]).length : 0;
         const boletoPanel = !isBoleto ? '' : `
           <div style="${isOpen ? '' : 'display:none;'} background:var(--bg); padding:2px 0;">
-            ${bol.map(p => `<div class="mini-row" style="padding:6px 12px; align-items:center;">
+            ${bol.map(p => {
+              const by = paidArr[p.index] || '';
+              return `<div class="mini-row" style="padding:6px 12px; align-items:center; gap:8px; ${by ? 'background:rgba(63,122,87,0.08);' : ''}">
                 <div class="mini-left">
-                  <div class="mini-name" style="font-weight:400; font-size:12.5px;">Boleto ${p.index + 1}/${bol.length}</div>
+                  <div class="mini-name" style="font-weight:400; font-size:12.5px;">Boleto ${p.index + 1}/${bol.length} ${by ? '<span style="color:var(--tarp); font-weight:700; font-size:11px;">✓ pago</span>' : ''}</div>
                   <div class="mini-date">Vence em ${fmtD(p.dueDate)}</div>
+                  <select data-bolexp="${e.id}" data-bolidx="${p.index}" style="font-size:11.5px; margin-top:3px; padding:3px 4px; border:1px solid var(--line-strong); background:#fff; color:var(--ink); max-width:100%;">
+                    <option value="" ${by === '' ? 'selected' : ''}>Pendente</option>
+                    <option value="proprio" ${by === 'proprio' ? 'selected' : ''}>Pago com recurso próprio</option>
+                    <option value="financiamento" ${by === 'financiamento' ? 'selected' : ''}>Pago com financiamento</option>
+                  </select>
                 </div>
-                <span class="mini-amt num">${fmt(p.value)}</span>
-              </div>`).join('')}
+                <span class="mini-amt num" style="${by ? 'color:var(--tarp);' : ''}">${fmt(p.value)}</span>
+              </div>`;
+            }).join('')}
           </div>`;
 
         return `<div>
@@ -1554,7 +1564,7 @@
               </div>
               <div class="ledger-meta">
                 <span>${e.category}</span><span>${d}</span><span>${originLabel}</span>
-                ${isBoleto ? `<span>1º venc. ${fmtD(bol[0].dueDate)}</span><span data-toggleinst="${e.id}" style="color:var(--caixa); font-weight:600; cursor:pointer;">${isOpen ? '▾' : '▸'} ver boletos</span>` : ''}
+                ${isBoleto ? `<span>1º venc. ${fmtD(bol[0].dueDate)}</span><span style="color:${paidCount === bol.length ? 'var(--tarp)' : 'var(--ink-soft)'}; font-weight:600;">${paidCount}/${bol.length} pagos</span><span data-toggleinst="${e.id}" style="color:var(--caixa); font-weight:600; cursor:pointer;">${isOpen ? '▾' : '▸'} ver boletos</span>` : ''}
                 ${isParcelado ? `<span data-toggleinst="${e.id}" style="color:var(--cartao); font-weight:600; cursor:pointer;">${isOpen ? '▾' : '▸'} ver parcelas</span>` : ''}
               </div>
             </div>
@@ -1577,6 +1587,20 @@
           const id = Number(el.dataset.toggleinst);
           if (expandedPurchases.has(id)) expandedPurchases.delete(id);
           else expandedPurchases.add(id);
+          render();
+        });
+      });
+      ledgerEl.querySelectorAll('[data-bolexp]').forEach(sel => {
+        sel.addEventListener('click', (ev) => ev.stopPropagation());
+        sel.addEventListener('change', () => {
+          const ex = state.expenses.find(x => String(x.id) === sel.dataset.bolexp);
+          if (!ex) return;
+          const n = Math.max(1, ex.boletoCount || 1);
+          if (!Array.isArray(ex.boletoPaid)) ex.boletoPaid = [];
+          while (ex.boletoPaid.length < n) ex.boletoPaid.push(null);
+          ex.boletoPaid[Number(sel.dataset.bolidx)] = sel.value || null;
+          expandedPurchases.add(ex.id);
+          save();
           render();
         });
       });
