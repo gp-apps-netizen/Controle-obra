@@ -1507,10 +1507,10 @@
         const schedule = isParcelado ? getInstallmentSchedule(e) : [];
         let originLabel = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa · Boleto' : 'Financiamento Caixa') :
           (isParcelado ? `Cartão · ${e.installments}x de ${fmt(e.amount / e.installments)}` : e.method);
-        if (isBoleto && bol.length > 1) originLabel += ` · ${bol.length}x`;
         const isOpen = expandedPurchases.has(e.id);
         const isBoleto = e.method === 'Boleto';
         const bol = isBoleto ? getBoletoSchedule(e) : [];
+        if (isBoleto && bol.length > 1) originLabel += ` · ${bol.length}x`;
         const fmtD = iso => new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR');
 
         const installmentsPanel = !isParcelado ? '' : `
