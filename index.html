@@ -505,6 +505,19 @@
             <button type="button" data-fin="Boleto">Boleto</button>
           </div>
         </div>
+        <div class="full sub-block" id="boletoField">
+          <div class="row-2">
+            <div>
+              <label class="field-label">Quantidade de boletos</label>
+              <input id="boletoCountInput" class="f-input" type="number" min="1" max="60" inputmode="numeric" value="1" />
+            </div>
+            <div>
+              <label class="field-label">1º vencimento</label>
+              <input id="boletoDueInput" class="f-input" type="date" />
+            </div>
+          </div>
+          <div id="boletoPreview" class="warn-note" style="display:block; background:var(--bg); color:var(--ink-soft); border:none;"></div>
+        </div>
         <div class="full sub-block" id="installmentsField">
           <div class="row-2">
             <div>
@@ -929,6 +942,7 @@
     });
     $('ownMethodField').classList.toggle('show', origin === 'proprio');
     $('finMethodField').classList.toggle('show', origin === 'financiamento');
+    updateBoletoField();
     checkSaldoWarning();
   }
   document.querySelectorAll('#originToggle button').forEach(btn => {
@@ -945,11 +959,44 @@
     });
     $('installmentsField').classList.toggle('show', m === 'Cartão de crédito');
     if (m !== 'Cartão de crédito') $('installmentsInput').value = '1';
+    updateBoletoField();
     updateInstallmentPreview();
   }
   document.querySelectorAll('#methodToggle button').forEach(btn => {
     btn.addEventListener('click', () => setMethod(btn.dataset.method));
   });
+
+  function isBoletoSel() {
+    return (selectedOrigin === 'proprio' && selectedMethod === 'Boleto') ||
+           (selectedOrigin === 'financiamento' && selectedFinMethod === 'Boleto');
+  }
+  function addMonthsISO(iso, k) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const t = new Date(y, m - 1 + k, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(d, last));
+    return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  }
+  function getBoletoSchedule(e) {
+    const n = Math.max(1, e.boletoCount || 1);
+    const first = e.boletoDue || e.date || todayISO();
+    const base = Math.floor(e.amount / n * 100) / 100;
+    return Array.from({ length: n }, (_, i) => ({
+      index: i,
+      dueDate: addMonthsISO(first, i),
+      value: i === n - 1 ? Math.round((e.amount - base * (n - 1)) * 100) / 100 : base
+    }));
+  }
+  function updateBoletoField() {
+    const show = isBoletoSel();
+    $('boletoField').classList.toggle('show', show);
+    if (!show) return;
+    if (!$('boletoDueInput').value) $('boletoDueInput').value = $('dateInput').value || todayISO();
+    const n = Math.max(1, parseInt($('boletoCountInput').value, 10) || 1);
+    const amount = parseAmount($('amountInput').value);
+    $('boletoPreview').textContent = n + (n > 1 ? ' boletos' : ' boleto') + (amount > 0 ? ' de ' + fmt(amount / n) : '') + (n > 1 ? ', vencendo todo mês' : '');
+  }
+  ['boletoCountInput', 'boletoDueInput', 'amountInput'].forEach(id => $(id).addEventListener('input', updateBoletoField));
 
   function setFinMethod(m) {
     selectedFinMethod = m || null;
@@ -959,6 +1006,7 @@
       btn.style.background = active ? 'var(--caixa)' : '#fff';
       btn.style.color = active ? '#fff' : 'var(--ink)';
     });
+    updateBoletoField();
   }
   document.querySelectorAll('#finMethodToggle button').forEach(btn => {
     btn.addEventListener('click', () => setFinMethod(btn.dataset.fin));
@@ -996,6 +1044,9 @@
     setOrigin(e.origin);
     if (e.origin === 'proprio') setMethod(e.method || 'Pix');
     else setFinMethod(e.method || null);
+    $('boletoCountInput').value = String(e.boletoCount || 1);
+    $('boletoDueInput').value = e.boletoDue || e.date || '';
+    updateBoletoField();
     $('installmentsInput').value = String(e.installments || 1);
     updateInstallmentPreview();
     $('addExpenseBtn').textContent = "Salvar alterações";
@@ -1009,6 +1060,9 @@
     $('amountInput').value = '';
     $('dateInput').value = todayISO();
     $('installmentsInput').value = '1';
+    $('boletoCountInput').value = '1';
+    $('boletoDueInput').value = '';
+    updateBoletoField();
     $('saldoWarn').classList.remove('show');
     updateInstallmentPreview();
     $('addExpenseBtn').textContent = "+ Registrar pagamento";
@@ -1033,6 +1087,9 @@
       ? (parseInt($('installmentsInput').value, 10) || 1)
       : null;
 
+    const boletoCount = Math.max(1, parseInt($('boletoCountInput').value, 10) || 1);
+    const boletoDue = $('boletoDueInput').value || date;
+
     if (editingExpenseId) {
       const ex = state.expenses.find(x => x.id === editingExpenseId);
       if (ex) {
@@ -1040,6 +1097,7 @@
         ex.origin = selectedOrigin;
         ex.method = selectedOrigin === 'proprio' ? selectedMethod : selectedFinMethod;
         ex.installments = installments;
+        if (isBoletoSel()) { ex.boletoCount = boletoCount; ex.boletoDue = boletoDue; } else { delete ex.boletoCount; delete ex.boletoDue; }
         if (ex.method === 'Cartão de crédito') {
           ex.dueDates = buildDatesArray(ex.dueDates, installments || 1);
         } else {
@@ -1056,6 +1114,7 @@
       if (newExpense.method === 'Cartão de crédito') {
         newExpense.dueDates = new Array(installments || 1).fill(null);
       }
+      if (isBoletoSel()) { newExpense.boletoCount = boletoCount; newExpense.boletoDue = boletoDue; }
       state.expenses.push(newExpense);
     }
     save();
@@ -1446,9 +1505,13 @@
         const stripeColor = e.origin === 'financiamento' ? 'var(--caixa)' : 'var(--tarp)';
         const isParcelado = e.method === 'Cartão de crédito' && e.installments > 1;
         const schedule = isParcelado ? getInstallmentSchedule(e) : [];
-        const originLabel = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa · Boleto' : 'Financiamento Caixa') :
+        let originLabel = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa · Boleto' : 'Financiamento Caixa') :
           (isParcelado ? `Cartão · ${e.installments}x de ${fmt(e.amount / e.installments)}` : e.method);
+        if (isBoleto && bol.length > 1) originLabel += ` · ${bol.length}x`;
         const isOpen = expandedPurchases.has(e.id);
+        const isBoleto = e.method === 'Boleto';
+        const bol = isBoleto ? getBoletoSchedule(e) : [];
+        const fmtD = iso => new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR');
 
         const installmentsPanel = !isParcelado ? '' : `
           <div style="${isOpen ? '' : 'display:none;'} background:var(--bg); padding:2px 0;">
@@ -1470,6 +1533,17 @@
             }).join('')}
           </div>`;
 
+        const boletoPanel = !isBoleto ? '' : `
+          <div style="${isOpen ? '' : 'display:none;'} background:var(--bg); padding:2px 0;">
+            ${bol.map(p => `<div class="mini-row" style="padding:6px 12px; align-items:center;">
+                <div class="mini-left">
+                  <div class="mini-name" style="font-weight:400; font-size:12.5px;">Boleto ${p.index + 1}/${bol.length}</div>
+                  <div class="mini-date">Vence em ${fmtD(p.dueDate)}</div>
+                </div>
+                <span class="mini-amt num">${fmt(p.value)}</span>
+              </div>`).join('')}
+          </div>`;
+
         return `<div>
           <div class="ledger-item" data-exprow="${e.id}" style="cursor:pointer;">
             <div style="background:${stripeColor}"></div>
@@ -1480,12 +1554,13 @@
               </div>
               <div class="ledger-meta">
                 <span>${e.category}</span><span>${d}</span><span>${originLabel}</span>
+                ${isBoleto ? `<span>1º venc. ${fmtD(bol[0].dueDate)}</span><span data-toggleinst="${e.id}" style="color:var(--caixa); font-weight:600; cursor:pointer;">${isOpen ? '▾' : '▸'} ver boletos</span>` : ''}
                 ${isParcelado ? `<span data-toggleinst="${e.id}" style="color:var(--cartao); font-weight:600; cursor:pointer;">${isOpen ? '▾' : '▸'} ver parcelas</span>` : ''}
               </div>
             </div>
             <button class="ledger-del" data-id="${e.id}" title="Remover">×</button>
           </div>
-          ${installmentsPanel}
+          ${installmentsPanel}${boletoPanel}
         </div>`;
       }).join('');
       ledgerEl.querySelectorAll('.ledger-item').forEach(row => {
@@ -1683,7 +1758,7 @@ function downloadCSV() {
     const origem = e.origin === 'financiamento' ? (e.method === 'Boleto' ? 'Financiamento Caixa - Boleto' : 'Financiamento Caixa') : e.method;
     dataRows.push([
       e.date || '', 'Pagamento', e.supplier || '', e.category || '', origem || '',
-      e.installments ? String(e.installments) + 'x' : '', String(e.amount).replace('.', ',')
+      e.installments ? String(e.installments) + 'x' : (e.method === 'Boleto' && e.boletoCount ? String(e.boletoCount) + 'x' : ''), String(e.amount).replace('.', ',')
     ]);
   });
 
